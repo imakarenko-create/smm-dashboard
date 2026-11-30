@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0b1020" />
+<title>SMM Статистика</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+<link rel="stylesheet" href="css/dash.css" />
+<script>
+  // старые ссылки хаба вели на вкладки внутри одной страницы: smm-heatmap/#discord, #powerbi
+  (function () {
+    var h = location.hash;
+    if (h === "#discord") location.replace("discord.html");
+    else if (h === "#powerbi") location.replace("powerbi.html");
+    else if (h === "#formats") location.replace("formats.html");
+  })();
+</script>
+</head>
+<body>
+
+<div id="app" class="app">
+
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand"><a href="https://khanchic.github.io/dashboards/" class="home" title="Все дашборды">←</a> 📊 <span>SMM Статистика</span></div>
+      <div class="topbar-right">
+        <span id="meta" class="meta"></span>
+        <button id="refreshBtn" class="ghost-btn sm" title="Перечитать данные">⟳</button>
+        <button id="infoBtn" class="info-btn" title="Как считаются метрики" aria-expanded="false" aria-controls="infoPanel">i</button>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <a href="index.html" class="active">Статистика</a>
+      <a href="formats.html">Форматы</a>
+      <a href="powerbi.html">Power BI</a>
+      <a href="discord.html">Discord Planner</a>
+      <a href="https://khanchic.github.io/dashboards/highrollers/" class="ext">Highrollers</a>
+    </nav>
+
+    <div class="chips" id="projChips"></div>
+
+    <div class="topbar-row controls">
+      <span class="plat-badge" title="Instagram в лог пока не собирается">Facebook</span>
+      <select id="periodSel" class="side-select sm">
+        <option value="8">8 недель</option>
+        <option value="13" selected>13 недель</option>
+        <option value="26">26 недель</option>
+        <option value="0">Всё время</option>
+      </select>
+      <select id="weekSel" class="side-select sm"></select>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="kpis" id="kpis"></section>
+
+    <section class="panel" id="topPanel">
+      <div class="tp-title">
+        <div class="panel-title">Лучший пост недели <span id="topSub" class="panel-sub"></span></div>
+        <div class="seg sm" id="topSort">
+          <button data-sort="lift" class="active" title="Взаимодействия топа ÷ медиана топов бренда за 4 прошлые недели">К норме</button>
+          <button data-sort="inter">Взаимод.</button>
+        </div>
+      </div>
+      <ul id="topInsight" class="tp-insight"></ul>
+      <div id="topGrid" class="tp-grid"></div>
+      <div id="topHistTitle" class="group-label hidden">Топы прошлых недель — отметь ☐ и сравни</div>
+      <div id="topHistory" class="tp-grid"></div>
+    </section>
+
+    <section class="charts">
+      <div class="panel">
+        <div class="panel-title">CTR <span id="chTitle1" class="panel-sub"></span></div>
+        <div class="chart-box"><canvas id="chFollowers"></canvas><div id="chEmpty1" class="chart-empty hidden"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Охват и взаимодействия за неделю</div>
+        <div class="chart-box"><canvas id="chReach"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">ER <span class="panel-sub">взаимодействия ÷ охват</span></div>
+        <div class="chart-box"><canvas id="chEr"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Посты и реакции на пост</div>
+        <div class="chart-box"><canvas id="chPosts"></canvas></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Сравнение брендов <span id="tblWeek" class="panel-sub"></span></div>
+      <div class="table-wrap"><table id="cmpTable" class="cmp"></table></div>
+      <div id="cmpCards" class="cmp-cards"></div>
+    </section>
+  </main>
+</div>
+
+<div id="cmpBar" class="cmp-bar hidden">
+  <span id="cmpCount"></span>
+  <button id="cmpGo" class="primary-btn sm">Сравнить</button>
+  <button id="cmpReset" class="ghost-btn sm">Сбросить</button>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <button id="modalClose" class="modal-close" title="Закрыть">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<aside id="infoPanel" class="info-panel hidden" aria-label="Как считаются метрики">
+  <p class="info-lead">Для каждой цифры: <b>что это</b>, <b>откуда</b> и <b>как считается</b>. Всё берётся из таблицы <b>SMM Insights USA2</b>. Её раз в неделю заполняет сбор из Meta Business Suite (скил smm-posts-log), после него дашборд пересобирается.</p>
+
+  <p class="info-sub">Общие правила</p>
+  <div class="im"><b>Неделя</b><span>Пн–Вс, подписана понедельником, с которого начинается: «нед. 07.09–13.09». Так же подписаны колонки листа USA 2 Projects.</span></div>
+  <div class="im"><b>Все бренды</b><span>Сумма по 8 брендам. Проценты (ER, CTR) считаются как сумма к сумме, а не как среднее процентов, поэтому крупный бренд весит больше.</span></div>
+  <div class="im"><b>Δ под цифрой</b><span>Изменение к прошлой неделе в %. У ER и CTR — в процентных пунктах (п.п.): было 20%, стало 22% = +2 п.п.</span></div>
+  <div class="im"><b>«—»</b><span>Данных нет: метрику за эту неделю не сняли.</span></div>
+  <div class="im"><b>Только Facebook</b><span>Instagram в лог постов пока не собирается.</span></div>
+
+  <p class="info-sub">Плитки сверху</p>
+  <div class="im"><b>Подписчики</b><span>Сколько людей подписано на страницу на конец недели.<i>Business Suite → Audience · USA 2 Projects, строка Followers</i></span></div>
+  <div class="im"><b>Прирост за неделю</b><span>Новые подписки за неделю.<i>USA 2 Projects, строка Net Follows (формула листа)</i></span></div>
+  <div class="im"><b>Охват</b><span>Сумма Reach всех постов ленты за неделю, без сторис. Человек, увидевший 3 поста, считается 3 раза.<i>ПОСТИ ЛОГ, колонка G → USA 2 Projects, строка Reach week</i></span></div>
+  <div class="im"><b>Взаимодействия</b><span>Сумма Interactions постов недели: реакции, комментарии, репосты и сохранения, как считает Meta.<i>ПОСТИ ЛОГ, колонка H → строка Interaction week</i></span></div>
+  <div class="im"><b>ER</b><span>Насколько охваченные люди реагируют. Взаимодействия ÷ охват.<i>считается в дашборде: Interaction week ÷ Reach week</i></span></div>
+  <div class="im"><b>Реакций / пост</b><span>Взаимодействия ÷ число постов. Растёт, если постов меньше, но они сильнее.<i>считается в дашборде: Interaction week ÷ Post count</i></span></div>
+  <div class="im"><b>Постов</b><span>Сколько постов вышло в ленте за неделю, без сторис.<i>USA 2 Projects, строка Post count</i></span></div>
+  <div class="im"><b>Визиты на страницу</b><span>Сколько раз открывали саму страницу Facebook (не сайт).<i>Business Suite → Results → Visits, сумма 7 дней</i></span></div>
+
+  <p class="info-sub">Графики и таблица</p>
+  <div class="im"><b>CTR</b><span>Какая доля охвата кликнула по ссылке в посте. Охват берётся только по постам, где клики сняты, иначе CTR занижался бы.<i>Σ Link clicks ÷ Σ Reach · ПОСТИ ЛОГ, колонка M (собирается с 01.10.2026)</i></span></div>
+  <div class="im"><b>Сравнение брендов</b><span>Те же метрики, что в плитках, плюс CTR — по каждому бренду за выбранную неделю.</span></div>
+
+  <p class="info-sub">Лучший пост недели</p>
+  <div class="im"><b>Топ</b><span>Пост бренда с наибольшими взаимодействиями за неделю. Івент-байт не участвует: там взаимодействия накручены механикой «комментарий за код».<i>ПОСТИ ЛОГ (цифры, текст, ссылка) + прев'ю, сохранённое при сборе</i></span></div>
+  <div class="im"><b>К норме</b><span>Насколько этот топ сильнее обычного топа этого же бренда. Норма = медиана взаимодействий топов бренда за 4 прошлые недели (нужно минимум 2).<br>Пример: топы прошлых недель 1 800, 1 900, 2 300, 1 700 → норма 1 850. Топ этой недели 1 427 → 1 427 ÷ 1 850 = <b>×0,77</b>, то есть на четверть слабее обычного.<br>×1,0 — обычный топ, ×2 — вдвое сильнее. Зелёный ≥ ×1,15, красный ≤ ×0,85. Число относительное, поэтому им честно сравнивать маленький бренд с большим.</span></div>
+  <div class="im"><b>Охват / ER / CTR поста</b><span>Reach, Interactions ÷ Reach и Link clicks ÷ Reach этого одного поста.</span></div>
+  <div class="im"><b>× медианы недели</b><span>Во сколько раз топ сильнее типичного поста той же недели: взаимодействия топа ÷ медиана взаимодействий всех постов бренда за неделю.</span></div>
+  <div class="im"><b>Сравнить</b><span>Отметь ☐ на 2–4 карточках: разные бренды одной недели или разные недели одного бренда. Лучшее значение в строке подсвечено зелёным.</span></div>
+
+  <p class="info-sub">Известные пропуски</p>
+  <div class="im"><span>Картинки, полный текст и клики сохраняются у постов, собранных с 01.10.2026. У топов раньше этой даты вместо картинки плашка формата, а текст — первые ~80 символов.</span></div>
+  <div class="im"><span>Meta иногда отдаёт Reach = 0 у свежих постов и дотягивает его позже. Если у поста охват 0 при тысячах взаимодействий, это не ноль, а задержка Meta.</span></div>
+</aside>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="js/brands.js"></script>
+<script src="js/api.js"></script>
+<script src="js/info.js"></script>
+<script src="js/top.js"></script>
+<script src="js/stats.js"></script>
+</body>
+</html>
